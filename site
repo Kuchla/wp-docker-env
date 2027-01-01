@@ -1,0 +1,82 @@
+#!/bin/bash
+# Comando único deste ambiente. Rode ./site para ver a lista.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+show_help() {
+    cat <<'HELP'
+Uso: ./site <comando>
+
+  Dia a dia
+    install                     instala o site (ou aplica uma atualização do pacote)
+    start                       liga este site e desliga o outro
+    stop                        desliga; o conteúdo é mantido
+    info                        mostra versões, tema e estado
+    logs [nginx|php|mariadb]    mostra os logs
+
+  Versões
+    wp-version 6.9 | latest     troca a versão do WordPress
+    php 8.4                     troca a versão do PHP
+
+  Multisite
+    multisite on | off          liga ou desliga, sem perder conteúdo
+    new loja ["Minha Loja"]     cria um subsite
+    copy main loja ["Título"]   copia um site inteiro para um subsite novo
+                                (main = site principal, ou o nome de um subsite)
+
+  Backup
+    backup                      salva o banco e as imagens em backups/
+    restore backups/x.tar.gz    restaura um backup, sem apagar imagens novas
+    import database/x.sql       importa outro site (.sql, .sql.gz ou .tar.gz de um backup)
+
+  Ferramentas
+    wp plugin list              roda qualquer comando do WP-CLI
+    xdebug on | off             liga ou desliga o Xdebug
+    shell [php|db]              abre o terminal do PHP ou do banco
+    reset                       APAGA o banco e recomeça do zero (pede confirmação)
+HELP
+}
+
+COMMAND="${1:-help}"
+[ $# -gt 0 ] && shift
+
+case "${COMMAND}" in
+    help|-h|--help) show_help; exit 0 ;;
+    install) [ -f .env ] || cp .env.example .env ;;
+esac
+
+for file in common database wordpress multisite; do
+    # shellcheck source=/dev/null
+    source "scripts/${file}.sh"
+done
+
+case "${COMMAND}" in
+    install)    install_site ;;
+    start)      start_environment; check_site; show_urls ;;
+    stop)       docker compose down; log "Site desligado. O conteúdo foi mantido." ;;
+    info)       show_info ;;
+    logs)       docker compose logs -f --tail=100 "$@" ;;
+    wp-version) change_wordpress "${1:-}" ;;
+    php)        change_php "${1:-}" ;;
+    multisite)
+        case "${1:-}" in
+            on)  multisite_on ;;
+            off) multisite_off ;;
+            *)   die "uso: ./site multisite on   ou   ./site multisite off" ;;
+        esac ;;
+    new)        create_subsite "${1:-}" "${2:-}" ;;
+    copy)       copy_site "${1:-}" "${2:-}" "${3:-}" ;;
+    backup)     backup_site ;;
+    restore)    restore_database "${1:-}" ;;
+    import)     import_database "${1:-}" ;;
+    wp)         wp "$@" ;;
+    xdebug)     change_xdebug "${1:-}" ;;
+    shell)
+        case "${1:-php}" in
+            php) docker compose exec php bash ;;
+            db)  docker compose exec mariadb mariadb -u root -p"${MYSQL_ROOT_PASSWORD}" "${MYSQL_DATABASE}" ;;
+            *)   die "uso: ./site shell php   ou   ./site shell db" ;;
+        esac ;;
+    reset)      reset_site ;;
+    *)          show_help; echo; die "comando desconhecido: ${COMMAND}" ;;
+esac

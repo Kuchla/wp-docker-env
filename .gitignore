@@ -1,0 +1,33 @@
+# Ambiente local
+.env
+
+# Ignora o core do WordPress
+/wordpress/*
+!/wordpress/wp-content/
+!/wordpress/wp-content/**
+
+# Conteúdo gerado
+/wordpress/wp-content/uploads/
+/wordpress/wp-content/cache/
+/wordpress/wp-content/upgrade/
+/wordpress/wp-content/upgrade-temp-backup/
+/wordpress/wp-content/languages/
+/wordpress/wp-content/debug.log
+
+# Backups feitos por plugins (contêm o banco)
+/wordpress/wp-content/ai1wm-backups/
+/wordpress/wp-content/updraft/
+
+# Logs, backups e dumps do banco
+/logs/
+/backups/*
+!/backups/.gitkeep
+/database/*
+!/database/.gitkeep
+
+# IDE/SO
+.vscode/*
+!.vscode/launch.json
+.idea/
+.DS_Store
+Thumbs.db

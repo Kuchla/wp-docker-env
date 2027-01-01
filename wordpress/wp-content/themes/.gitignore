@@ -1,0 +1,7 @@
+# Só vai para o Git o que estiver na lista abaixo.
+/*
+!/.gitignore
+
+# Os feitos por você, um por linha, com ! e / no começo e sem # na frente.
+# Exemplo de pasta:
+# !/meu-tema/
